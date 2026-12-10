@@ -16,6 +16,8 @@ def test_chat_rules_fallback(monkeypatch):
     body = r.json()
     assert r.status_code == 200 and body["corrected"] == "I went to work" and body["source"] == "rules"
     assert body["notes"] and "design change" in body["reply"]
+    assert body["example"] == "Yesterday I went to the market." and "For example" in body["reply"]
+    assert body["question"] and body["feedback"]
 
 
 def test_chat_validation():
@@ -42,7 +44,8 @@ def test_claude_success_is_returned(monkeypatch):
     monkeypatch.setenv("ANTHROPIC_API_KEY", "x")
 
     async def ok(*a, **k):
-        return {"reply": "Nice! Why?", "corrected": "Hello", "notes": [], "source": "claude"}
+        return {"reply": "Nice! Why?", "feedback": "Nice!", "corrected": "Hello", "notes": [],
+                "example": "", "question": "Why?", "source": "claude"}
 
     monkeypatch.setattr(llm, "ask", ok)
     assert client.post("/api/chat", json={"text": "Hello"}).json()["source"] == "claude"
@@ -57,13 +60,16 @@ def test_rate_limit(monkeypatch):
 
 
 def test_parse_llm_json():
-    raw = 'Sure: ' + json.dumps({"reply": "Good job. What next?", "corrected": "I went.",
-                                  "notes": [{"en": "past tense", "ta": ""}]})
-    assert llm.parse(raw)["reply"].startswith("Good job")
+    raw = 'Sure: ' + json.dumps({"feedback": "Good job.", "corrected": "I went home.", "example": "She went out.",
+                                  "notes": [{"en": "past tense", "ta": ""}], "question": "What did you do next?"})
+    out = llm.parse(raw, "I go home")
+    assert out["source"] == "claude" and out["question"] == "What did you do next?"
+    assert out["reply"] == "Good job. A better way to say it is: I went home. For example: She went out. What did you do next?"
     assert llm.parse("no json here") is None
-    assert llm.parse('{"reply": ""}') is None
+    assert llm.parse('{"question": ""}') is None
 
 
 def test_rules():
     assert tutor.correct("she go home")[0] == "she goes home"
     assert tutor.correct("All good")[1] == []
+    assert tutor.correct("I has a car")[2] == "I have two brothers."

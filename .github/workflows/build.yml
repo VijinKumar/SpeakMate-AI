@@ -45,7 +45,6 @@ jobs:
           echo "$(dirname "$MANAGER")" >> "$GITHUB_PATH"
           yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
           "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
-      - run: python scripts/icons.py
       - run: npm install --no-audit --no-fund
       - run: npm run build
       - uses: actions/upload-artifact@v4

@@ -7,7 +7,7 @@ COPY index.html vite.config.js ./
 COPY public public
 COPY scripts scripts
 COPY src src
-RUN python3 scripts/icons.py && npm run build
+RUN npm run build
 
 # --- 2. Python API that also serves the built web app ---
 FROM python:3.12-slim

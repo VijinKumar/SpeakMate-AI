@@ -1,1 +1,23 @@
-{"name":"speakmate-ai","version":"1.0.0","private":true,"type":"module","scripts":{"dev":"vite --host 0.0.0.0","build":"vite build && node scripts/precache.mjs","test":"node --test src/tutor.test.js"},"dependencies":{"three":"0.170.0","@huggingface/transformers":"3.7.2","@mlc-ai/web-llm":"0.2.79","@capacitor/core":"7.4.3","@capacitor/android":"7.4.3"},"devDependencies":{"vite":"6.3.5","@capacitor/cli":"7.4.3"}}
+{
+  "name": "speakmate-ai",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "vite build && node scripts/precache.mjs",
+    "test": "node --test src/tutor.test.js"
+  },
+  "dependencies": {
+    "three": "0.170.0",
+    "@huggingface/transformers": "3.7.2",
+    "@mlc-ai/web-llm": "0.2.79",
+    "@capacitor/core": "7.4.3",
+    "@capacitor/android": "7.4.3",
+    "@capacitor-community/speech-recognition": "7.0.1"
+  },
+  "devDependencies": {
+    "vite": "6.3.5",
+    "@capacitor/cli": "7.4.3"
+  }
+}

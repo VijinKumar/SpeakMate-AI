@@ -42,7 +42,7 @@ async function build(host) {
   };
   new ResizeObserver(resize).observe(host); resize();
 
-  let speaking = false, hold = null, amp = 0, queue = [], t0 = 0, last = performance.now();
+  let speaking = false, hold = null, amp = 0, queue = [], words = [], t0 = 0, last = performance.now();
   const cur = [0, 0, 0], names = ['jawOpen', 'mouthWide', 'mouthPucker'];
   function frame(now) {
     requestAnimationFrame(frame);
@@ -71,11 +71,21 @@ async function build(host) {
   requestAnimationFrame(frame);
 
   return {
-    speaking(v) { speaking = v; if (!v) { queue = []; amp = 0; } },
+    speaking(v) { speaking = v; if (!v) { queue = []; words = []; amp = 0; } },
     amplitude(v) { amp = v; },
     debug: () => ({ cur: [...cur], infl: [...mesh.morphTargetInfluences], q: queue.length, speaking, vis: [mouth.visible, mouth.scale.y] }),
     hold(v) { hold = v; },
-    say(text, rate = 1) { queue = schedule(text, rate); t0 = performance.now() / 1000; },
+    // Start the mouth timeline for `text`. duration (s) fits it exactly (known audio length); otherwise scale
+    // calibrates the estimate to the voice. Returns the unscaled estimate so callers can calibrate.
+    say(text, { rate = 1, scale = 1, duration } = {}) {
+      const s = schedule(text, rate), k = duration ? duration / s.total : scale;
+      queue = s.queue.map(x => ({ k: x.k, a: x.a * k, b: x.b * k }));
+      words = s.words.map(w => ({ ...w, a: w.a * k, b: w.b * k }));
+      t0 = performance.now() / 1000;
+      return s.total;
+    },
+    // Called with the real character offset of the word being spoken (speech 'boundary' events).
+    sync(ci) { const w = words.find(x => ci >= x.ci && ci < x.ci + x.len); if (w) t0 = performance.now() / 1000 - w.a; },
   };
 }
 
@@ -86,5 +96,5 @@ export function avatar(host) {
     console.warn('3D avatar unavailable, using fallback:', e);
     host.replaceChildren(); impl = cartoon(host);
   });
-  return { speaking: v => impl?.speaking(v), amplitude: v => impl?.amplitude(v), say: (t, r) => impl?.say?.(t, r), debug: () => impl?.debug?.(), hold: v => impl?.hold(v) };
+  return { speaking: v => impl?.speaking(v), amplitude: v => impl?.amplitude(v), say: (t, o) => impl?.say?.(t, o), sync: c => impl?.sync?.(c), debug: () => impl?.debug?.(), hold: v => impl?.hold(v) };
 }
