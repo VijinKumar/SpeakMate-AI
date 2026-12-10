@@ -1,0 +1,6 @@
+node_modules
+dist
+android
+.git
+backend/tests
+**/__pycache__

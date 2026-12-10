@@ -1,0 +1,16 @@
+# One-time setup: Render dashboard -> New -> Blueprint -> pick this repo.
+# After that every push to main redeploys automatically.
+services:
+  - type: web
+    name: speakmate-ai
+    runtime: docker
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: ANTHROPIC_API_KEY
+        sync: false          # paste your key in the Render dashboard (optional: without it the rule-based tutor is used)
+      - key: ANTHROPIC_MODEL
+        value: claude-haiku-5-5
+      - key: RATE_LIMIT_PER_MIN
+        value: "30"

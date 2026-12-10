@@ -21,6 +21,8 @@ jobs:
       - run: python scripts/icons.py
       - run: npm install
       - run: npm run build
+        env:
+          VITE_API_BASE: ${{ vars.API_BASE_URL }}
       - uses: actions/configure-pages@v5
         with:
           enablement: true

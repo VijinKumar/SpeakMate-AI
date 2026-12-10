@@ -1,17 +1,39 @@
-name: Build SpeakMate APK and PWA
-on: [push, workflow_dispatch]
+name: Test, build APK and release
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: write
 jobs:
-  build:
+  test:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12", cache: pip, cache-dependency-path: backend/requirements-dev.txt }
+      - run: pip install -r backend/requirements-dev.txt
+      - run: cd backend && pytest -q
       - uses: actions/setup-node@v4
-        with:
-          node-version: 22
+        with: { node-version: 22 }
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+
+  apk:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      # Set repository variable API_BASE_URL (Settings > Secrets and variables > Actions > Variables)
+      # to your deployed backend, e.g. https://speakmate-ai.onrender.com. Empty = offline/guided mode only.
+      VITE_API_BASE: ${{ vars.API_BASE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
       - uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: 21
+        with: { distribution: temurin, java-version: 21 }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
       - name: Prepare Android SDK
         shell: bash
         run: |
@@ -21,21 +43,26 @@ jobs:
           MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
           test -n "$MANAGER"
           echo "$(dirname "$MANAGER")" >> "$GITHUB_PATH"
+          yes | "$MANAGER" --sdk_root="$SDK" --licenses >/dev/null || true
           "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
       - run: python scripts/icons.py
-      - run: npm install
-      - run: npm test
+      - run: npm install --no-audit --no-fund
       - run: npm run build
       - uses: actions/upload-artifact@v4
-        with:
-          name: SpeakMate-PWA
-          path: dist
+        with: { name: SpeakMate-PWA, path: dist }
       - run: npx cap add android
       - run: python scripts/android.py
       - run: npx cap sync android
       - run: cd android && chmod +x gradlew && ./gradlew assembleDebug
+      - run: cp android/app/build/outputs/apk/debug/app-debug.apk SpeakMate-AI.apk
       - uses: actions/upload-artifact@v4
+        with: { name: SpeakMate-Android-APK, path: SpeakMate-AI.apk, if-no-files-found: error }
+      - name: Publish APK to GitHub Releases (main only)
+        if: github.ref == 'refs/heads/main'
+        uses: softprops/action-gh-release@v2
         with:
-          name: SpeakMate-Android-APK
-          path: android/app/build/outputs/apk/debug/*.apk
-          if-no-files-found: error
+          tag_name: apk-${{ github.run_number }}
+          name: SpeakMate AI APK #${{ github.run_number }}
+          body: Debug APK built from ${{ github.sha }}. Install on Android (allow "install unknown apps").
+          files: SpeakMate-AI.apk
+          make_latest: true

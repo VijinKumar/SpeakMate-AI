@@ -1,0 +1,9 @@
+node_modules/
+dist/
+android/
+public/icon-192.png
+public/icon-512.png
+__pycache__/
+.pytest_cache/
+.env
+*.pyc
