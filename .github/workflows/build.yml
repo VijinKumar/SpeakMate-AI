@@ -12,11 +12,16 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
-      - name: Verify preinstalled Android SDK
+      - name: Prepare Android SDK
+        shell: bash
         run: |
-          echo "SDK: $ANDROID_HOME"
-          sdkmanager --list_installed
-          sdkmanager 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
+          SDK="${ANDROID_HOME:-/usr/local/lib/android/sdk}"
+          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
+          MANAGER="$(find "$SDK/cmdline-tools" -type f -name sdkmanager | sort -V | tail -n 1)"
+          test -n "$MANAGER"
+          echo "$(dirname "$MANAGER")" >> "$GITHUB_PATH"
+          "$MANAGER" --sdk_root="$SDK" 'platforms;android-35' 'build-tools;35.0.0' 'platform-tools'
       - run: python scripts/icons.py
       - run: npm install
       - run: npm test
